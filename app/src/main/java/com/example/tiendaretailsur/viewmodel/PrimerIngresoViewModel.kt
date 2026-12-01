@@ -28,21 +28,36 @@ class PrimerIngresoViewModel(application: Application) : AndroidViewModel(applic
     )
 
     fun onNuevaContrasenaCambia(valor: String) {
+        val errorNueva = if (valor.isNotEmpty()) validarContrasena(valor) else null
+        val confirmarActual = _uiState.value.confirmarContrasena
+        val errorConfirmar = if (confirmarActual.isNotEmpty() && confirmarActual != valor) {
+            "Las contraseñas no coinciden"
+        } else {
+            null
+        }
+
         _uiState.update {
             it.copy(
                 nuevaContrasena = valor,
-                errorNuevaContrasena = null,
-                errorConfirmarContrasena = null,
+                errorNuevaContrasena = errorNueva,
+                errorConfirmarContrasena = errorConfirmar,
                 errorGeneral = null
             )
         }
     }
 
     fun onConfirmarContrasenaCambia(valor: String) {
+        val nuevaActual = _uiState.value.nuevaContrasena
+        val errorConfirmar = if (valor.isNotEmpty() && valor != nuevaActual) {
+            "Las contraseñas no coinciden"
+        } else {
+            null
+        }
+
         _uiState.update {
             it.copy(
                 confirmarContrasena = valor,
-                errorConfirmarContrasena = null,
+                errorConfirmarContrasena = errorConfirmar,
                 errorGeneral = null
             )
         }
@@ -100,7 +115,6 @@ class PrimerIngresoViewModel(application: Application) : AndroidViewModel(applic
 
         viewModelScope.launch {
             try {
-                // 1. Obtener el ID desde GestorSesion, o buscarlo por rut/correo si no está en sesión
                 var idUsuario = gestorSesion.obtenerIdUsuarioLogueado()
                 if (idUsuario == -1L && rutOCorreoUsuario.isNotBlank()) {
                     val encontrado = usuarioRepository.listar(rutOCorreoUsuario).firstOrNull()
@@ -114,7 +128,6 @@ class PrimerIngresoViewModel(application: Application) : AndroidViewModel(applic
                     return@launch
                 }
 
-                // 2. Llamar al endpoint de primer ingreso
                 val usuarioActualizado = usuarioRepository.completarPrimerIngreso(
                     id = idUsuario,
                     nuevaContrasena = estado.nuevaContrasena,
@@ -122,13 +135,14 @@ class PrimerIngresoViewModel(application: Application) : AndroidViewModel(applic
                     respuesta = estado.respuestaSeguridad
                 )
 
-                // 3. Asegurar que la sesión quede guardada con sus datos actualizados
                 gestorSesion.guardarSesion(
                     idUsuario = usuarioActualizado.codigo.toLongOrNull() ?: idUsuario,
                     correo = usuarioActualizado.correo
                 )
 
-                _uiState.update { it.copy(configuracionExitosa = true) }
+                _uiState.update {
+                    PrimerIngresoUiState(configuracionExitosa = true)
+                }
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(errorGeneral = e.message ?: "No se pudo actualizar la cuenta. Intenta nuevamente.")

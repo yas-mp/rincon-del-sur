@@ -48,4 +48,16 @@ class AdminDashboardUiStateTest {
         assertTrue(estadoActualizado.estaCargando)
         assertTrue(estadoActualizado.segmentacion.isEmpty())
     }
+    @Test
+    fun cargaFinalizada_sinSesiones_mantieneListasVacias() {
+        val estadoActualizado = AdminDashboardUiState().copy(
+            totalVisitas = 0,
+            observadoresActivos = 2,
+            estaCargando = false
+        )
+        assertEquals(0, estadoActualizado.totalVisitas)
+        assertEquals(2, estadoActualizado.observadoresActivos)
+        assertFalse(estadoActualizado.estaCargando)
+        assertTrue(estadoActualizado.listaSesiones.isEmpty())
+    }
 }

@@ -1,6 +1,5 @@
 package com.example.tiendaretailsur.viewmodel
 
-import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.tiendaretailsur.data.UsuarioRepository
@@ -19,29 +18,67 @@ class FormularioRegistroViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(FormularioRegistroUiState())
     val uiState: StateFlow<FormularioRegistroUiState> = _uiState.asStateFlow()
 
+    private fun obtenerErrorRut(rut: String): String? {
+        return when {
+            rut.isBlank() -> "El RUT es obligatorio"
+            !validarFormatoRut(rut) -> "El RUT no tiene un formato válido"
+            else -> null
+        }
+    }
+
+    private fun obtenerErrorNombre(nombre: String): String? {
+        return when {
+            nombre.isBlank() -> "El nombre es obligatorio"
+            nombre.trim().length < 3 -> "Ingresa tu nombre completo"
+            nombre.length > 30 -> "El nombre no puede superar los 30 caracteres"
+            !nombre.matches(Regex("^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\\s]+$")) -> "El nombre solo puede contener letras y espacios"
+            else -> null
+        }
+    }
+
+    private fun obtenerErrorCorreo(correo: String): String? {
+        return when {
+            correo.isBlank() -> "El correo es obligatorio"
+            !correo.matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) -> "Ingrese un correo válido"
+            else -> null
+        }
+    }
+
+    private fun obtenerErrorTelefono(telefono: String): String? {
+        return when {
+            telefono.isBlank() -> "El teléfono es obligatorio"
+            telefono.length < 9 -> "El teléfono debe tener 9 dígitos"
+            else -> null
+        }
+    }
+
     fun onRutCambia(nuevoRut: String) {
         val rutLimpio = nuevoRut.replace("[^0-9kK]".toRegex(), "").uppercase().take(9)
+        val error = if (rutLimpio.isEmpty()) null else obtenerErrorRut(rutLimpio)
         _uiState.update {
-            it.copy(rut = rutLimpio, errorFormatoRut = null, registroExitoso = false)
+            it.copy(rut = rutLimpio, errorFormatoRut = error, registroExitoso = false)
         }
     }
 
     fun onNombreCambia(valor: String) {
+        val error = if (valor.isEmpty()) null else obtenerErrorNombre(valor)
         _uiState.update {
-            it.copy(nombre = valor, errorNombre = null, registroExitoso = false)
+            it.copy(nombre = valor, errorNombre = error, registroExitoso = false)
         }
     }
 
     fun onCorreoCambia(valor: String) {
+        val error = if (valor.isEmpty()) null else obtenerErrorCorreo(valor)
         _uiState.update {
-            it.copy(correo = valor, errorFormatoCorreo = null, registroExitoso = false)
+            it.copy(correo = valor, errorFormatoCorreo = error, registroExitoso = false)
         }
     }
 
     fun onTelefonoCambia(valor: String) {
         val soloNumeros = valor.filter { it.isDigit() }.take(9)
+        val error = if (soloNumeros.isEmpty()) null else obtenerErrorTelefono(soloNumeros)
         _uiState.update {
-            it.copy(telefono = soloNumeros, errorTelefono = null, registroExitoso = false)
+            it.copy(telefono = soloNumeros, errorTelefono = error, registroExitoso = false)
         }
     }
 
@@ -54,27 +91,17 @@ class FormularioRegistroViewModel : ViewModel() {
     }
 
     fun onTerminosCambia(valor: Boolean) {
-        _uiState.update { it.copy(aceptarTerminos = valor, errorTerminos = null) }
+        val error = if (!valor) "Debes aceptar los términos" else null
+        _uiState.update { it.copy(aceptarTerminos = valor, errorTerminos = error) }
     }
 
     fun onRegistrar() {
         val estado = _uiState.value
 
-        val errorRut = if (!validarFormatoRut(estado.rut)) "El RUT no tiene un formato válido" else null
-        val errorNombre = when {
-            estado.nombre.isBlank() -> "El nombre es obligatorio"
-            estado.nombre.trim().length < 3 -> "Ingresa tu nombre completo"
-            estado.nombre.length > 30 -> "El nombre no puede superar los 30 caracteres"
-            !estado.nombre.matches(Regex("^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\\s]+$")) -> "El nombre solo puede contener letras y espacios"
-            else -> null
-        }
-        val errorCorreo = if (!estado.correo.matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"))) {
-            "Ingrese un correo válido"
-        } else null
-        val errorTelefono = when {
-            estado.telefono.length < 9 -> "El teléfono debe tener 9 dígitos"
-            else -> null
-        }
+        val errorRut = obtenerErrorRut(estado.rut)
+        val errorNombre = obtenerErrorNombre(estado.nombre)
+        val errorCorreo = obtenerErrorCorreo(estado.correo)
+        val errorTelefono = obtenerErrorTelefono(estado.telefono)
         val errorTerminos = if (!estado.aceptarTerminos) "Debes aceptar los términos" else null
 
         val siHayErrores = listOf(
@@ -128,7 +155,7 @@ class FormularioRegistroViewModel : ViewModel() {
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
-                        errorFormatoRut = e.message ?: "No se pudo registrar el colaborador",
+                        errorFormatoRut = e.message ?: "No se pudo registrar al Usuario",
                         contrasenaTemporalGenerada = "",
                         registroExitoso = false
                     )

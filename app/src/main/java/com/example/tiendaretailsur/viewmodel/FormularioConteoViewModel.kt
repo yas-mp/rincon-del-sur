@@ -30,6 +30,9 @@ class FormularioConteoViewModel(
     private var _puertasHabilitadas = listOf<AccesoTienda>()
     private val boletasEscaneadas = mutableSetOf<String>()
 
+    private var ultimoRangoValido: String = ""
+    private var ultimaCompaniaValida: String = ""
+
     init {
         cargarPuertasHabilitadas()
     }
@@ -121,9 +124,13 @@ class FormularioConteoViewModel(
         val codigoLimpio = codigoLeido.trim().uppercase()
 
         if (!esFormatoBoletaValido(codigoLimpio)) {
+            ultimoRangoValido = _uiState.value.rangoEtario
+            ultimaCompaniaValida = _uiState.value.compania
             _uiState.update {
                 it.copy(
                     cantidadTransito = it.cantidadTransito + 1,
+                    rangoEtario = "",
+                    compania = "",
                     envioExitoso = false,
                     mensajeFeedback = "Formato de boleta no válido -> +1 Tránsito"
                 )
@@ -134,8 +141,6 @@ class FormularioConteoViewModel(
         if (boletasEscaneadas.contains(codigoLimpio)) {
             _uiState.update {
                 it.copy(
-                    rangoEtario = it.rangoEtario,
-                    compania = it.compania,
                     envioExitoso = false,
                     mensajeFeedback = "La boleta $codigoLimpio ya fue escaneada"
                 )
@@ -144,11 +149,13 @@ class FormularioConteoViewModel(
         }
 
         boletasEscaneadas.add(codigoLimpio)
+        ultimoRangoValido = _uiState.value.rangoEtario
+        ultimaCompaniaValida = _uiState.value.compania
         _uiState.update {
             it.copy(
                 cantidadClientes = it.cantidadClientes + 1,
-                rangoEtario = it.rangoEtario,
-                compania = it.compania,
+                rangoEtario = "",
+                compania = "",
                 envioExitoso = false,
                 mensajeFeedback = "Boleta válida ($codigoLimpio) -> +1 Cliente"
             )
@@ -158,9 +165,13 @@ class FormularioConteoViewModel(
     fun registrarSinBoleta() {
         if (!puedeRegistrarSalida()) return
 
+        ultimoRangoValido = _uiState.value.rangoEtario
+        ultimaCompaniaValida = _uiState.value.compania
         _uiState.update {
             it.copy(
                 cantidadTransito = it.cantidadTransito + 1,
+                rangoEtario = "",
+                compania = "",
                 envioExitoso = false,
                 mensajeFeedback = "Salida sin boleta (+1 Tránsito)"
             )
@@ -199,21 +210,27 @@ class FormularioConteoViewModel(
                             nombreObservador = usuario.nombreCompleto
                         }
                     } catch (_: Exception) {
-
                     }
                 }
 
                 val horaActual = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
                 val horaFormateada = "${horaActual.toString().padStart(2, '0')}:00"
 
+                val estadoParaEnviar = estado.copy(
+                    rangoEtario = estado.rangoEtario.ifBlank { ultimoRangoValido },
+                    compania = estado.compania.ifBlank { ultimaCompaniaValida }
+                )
+
                 val exito = conteoRepository.registrar(
-                    uiState = estado,
+                    uiState = estadoParaEnviar,
                     observador = nombreObservador,
                     hora = horaFormateada,
                     usuarioId = if (idUsuario != -1L) idUsuario else null
                 )
                 if (exito) {
                     boletasEscaneadas.clear()
+                    ultimoRangoValido = ""
+                    ultimaCompaniaValida = ""
                     _uiState.update {
                         FormularioConteoUiState(
                             puertaAcceso = it.puertaAcceso,

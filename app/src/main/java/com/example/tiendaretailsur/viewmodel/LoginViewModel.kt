@@ -21,14 +21,16 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     fun onCorreoChanged(correo: String) {
+        val error = if (correo.isBlank()) "Ingresa tu correo o RUT" else null
         _uiState.update {
-            it.copy(correo = correo, errorCorreo = null, mensajeExitoLogin = null)
+            it.copy(correo = correo, errorCorreo = error, mensajeExitoLogin = null)
         }
     }
 
     fun onContrasenaChanged(contrasena: String) {
+        val error = if (contrasena.isBlank()) "La contraseña es requerida" else null
         _uiState.update {
-            it.copy(contrasena = contrasena, errorContrasena = null, mensajeExitoLogin = null)
+            it.copy(contrasena = contrasena, errorContrasena = error, mensajeExitoLogin = null)
         }
     }
 
@@ -41,12 +43,16 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         val correoOIdentificador = currentState.correo.trim()
         val contrasena = currentState.contrasena.trim()
 
-        if (correoOIdentificador.isBlank()) {
-            _uiState.update { it.copy(errorCorreo = "Ingresa tu correo o RUT") }
-            return
-        }
-        if (contrasena.isBlank()) {
-            _uiState.update { it.copy(errorContrasena = "La contraseña es requerida") }
+        val errorCorreo = if (correoOIdentificador.isBlank()) "Ingresa tu correo o RUT" else null
+        val errorContrasena = if (contrasena.isBlank()) "La contraseña es requerida" else null
+
+        if (errorCorreo != null || errorContrasena != null) {
+            _uiState.update {
+                it.copy(
+                    errorCorreo = errorCorreo,
+                    errorContrasena = errorContrasena
+                )
+            }
             return
         }
 

@@ -283,7 +283,7 @@ fun FormularioRegistroContent(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "El colaborador deberá ingresar con esa contraseña y cambiarla en su primer inicio de sesión.",
+                                text = "El ${uiState.rolSeleccionado} deberá ingresar con esa contraseña y cambiarla en su primer inicio de sesión.",
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
